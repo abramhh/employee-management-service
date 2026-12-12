@@ -1,3 +1,30 @@
 spring:
   application:
     name: employee-management-service
+
+  datasource:
+    url: jdbc:h2:mem:employeedb;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+logging:
+  level:
+    root: INFO
+    com.babel.employee: DEBUG
+    org.hibernate.SQL: DEBUG
