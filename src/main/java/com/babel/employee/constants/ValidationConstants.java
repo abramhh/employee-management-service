@@ -27,6 +27,7 @@ public final class ValidationConstants {
     public static final String TOO_MANY_EMPLOYEES = "No more than " + MAX_EMPLOYEES_PER_REQUEST + " employees per request";
     public static final String SEARCH_NAME_REQUIRED = "Search name must not be blank";
     public static final String ID_MUST_BE_POSITIVE = "Id must be a positive number";
+    public static final String VERSION_REQUIRED = "Version is required to update an employee";
 
     private ValidationConstants() {
         throw new UnsupportedOperationException("Constants class cannot be instantiated");

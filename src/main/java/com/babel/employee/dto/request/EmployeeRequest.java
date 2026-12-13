@@ -2,7 +2,6 @@ package com.babel.employee.dto.request;
 
 import com.babel.employee.entity.enums.Gender;
 import com.fasterxml.jackson.annotation.JsonFormat;
-import org.springframework.validation.annotation.Validated;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
@@ -26,7 +25,6 @@ import static com.babel.employee.constants.ValidationConstants.PATERNAL_LAST_NAM
  * Payload to create an employee. Server-managed fields (id, age, registrationDate) are intentionally
  * absent so clients cannot set them (mass-assignment protection). Age is derived from birthDate.
  */
-@Validated
 public record EmployeeRequest(
 
         @NotBlank(message = FIRST_NAME_REQUIRED)

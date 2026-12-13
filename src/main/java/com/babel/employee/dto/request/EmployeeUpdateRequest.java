@@ -2,7 +2,6 @@ package com.babel.employee.dto.request;
 
 import com.babel.employee.entity.enums.Gender;
 import com.fasterxml.jackson.annotation.JsonFormat;
-import org.springframework.validation.annotation.Validated;
 
 import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Past;
@@ -18,12 +17,12 @@ import static com.babel.employee.constants.ValidationConstants.MUST_NOT_BE_BLANK
 import static com.babel.employee.constants.ValidationConstants.NAME_MAX_LENGTH;
 import static com.babel.employee.constants.ValidationConstants.NAME_TOO_LONG;
 import static com.babel.employee.constants.ValidationConstants.NOT_BLANK_IF_PRESENT_REGEX;
+import static com.babel.employee.constants.ValidationConstants.VERSION_REQUIRED;
 
 /**
  * Payload for partial updates: every field is optional and only non-null fields are applied.
  * Required fields may be omitted, but if sent they must not be blank.
  */
-@Validated
 public record EmployeeUpdateRequest(
 
         @Pattern(regexp = NOT_BLANK_IF_PRESENT_REGEX, message = MUST_NOT_BE_BLANK)
@@ -52,7 +51,7 @@ public record EmployeeUpdateRequest(
 
         Boolean active,
 
-        @NotNull
+        @NotNull(message = VERSION_REQUIRED)
         Long version
 ) {
 }
