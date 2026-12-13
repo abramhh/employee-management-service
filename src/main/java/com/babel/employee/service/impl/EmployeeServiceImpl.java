@@ -5,6 +5,8 @@ import com.babel.employee.dto.request.EmployeeUpdateRequest;
 import com.babel.employee.dto.response.EmployeeResponse;
 import com.babel.employee.entity.Employee;
 import com.babel.employee.exception.EmployeeNotFoundException;
+import com.babel.employee.exception.EmployeeVersionConflictException;
+
 import com.babel.employee.mapper.EmployeeMapper;
 import com.babel.employee.repository.EmployeeRepository;
 import com.babel.employee.service.EmployeeService;
@@ -58,6 +60,9 @@ public class EmployeeServiceImpl implements EmployeeService {
         Employee employee = employeeRepository.findById(id)
                 .orElseThrow(() -> new EmployeeNotFoundException(id));
 
+        if (!employee.getVersion().equals(request.version())) {
+            throw new EmployeeVersionConflictException(employee.getId(), request.version(), employee.getVersion());
+        }
         employeeMapper.updateEmployee(request, employee);
 
         // Flush now so @PreUpdate runs (age recalculation) before the response is built.

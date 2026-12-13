@@ -15,7 +15,7 @@ import java.util.List;
 
 /**
  * Maps between the {@link Employee} entity and its API DTOs.
- * Server-managed fields (id, age, registrationDate) are never taken from client input.
+ * Server-managed fields (id, age, registrationDate, version) are never taken from client input.
  */
 @Mapper(unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface EmployeeMapper {
@@ -23,6 +23,7 @@ public interface EmployeeMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "age", ignore = true)
     @Mapping(target = "registrationDate", ignore = true)
+    @Mapping(target = "version", ignore = true)
     Employee toEmployee(EmployeeRequest request);
 
     EmployeeResponse toEmployeeResponse(Employee employee);
@@ -36,5 +37,6 @@ public interface EmployeeMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "age", ignore = true)
     @Mapping(target = "registrationDate", ignore = true)
+    @Mapping(target = "version", ignore = true)
     void updateEmployee(EmployeeUpdateRequest request, @MappingTarget Employee employee);
 }

@@ -27,6 +27,8 @@ public record EmployeeResponse(
         @JsonFormat(pattern = DATE_TIME_PATTERN)
         LocalDateTime registrationDate,
 
-        Boolean active
+        Boolean active,
+
+        Long version
 ) {
 }

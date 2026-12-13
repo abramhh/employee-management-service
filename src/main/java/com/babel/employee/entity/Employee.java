@@ -5,16 +5,7 @@ import com.babel.employee.util.AgeCalculator;
 import lombok.Getter;
 import lombok.Setter;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.EnumType;
-import javax.persistence.Enumerated;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.PrePersist;
-import javax.persistence.PreUpdate;
-import javax.persistence.Table;
+import javax.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -64,6 +55,10 @@ public class Employee {
 
     @Column(nullable = false)
     private Boolean active;
+
+    @Version
+    @Column(nullable = false)
+    private Long version;
 
     @PrePersist
     void onCreate() {

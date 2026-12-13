@@ -4,6 +4,7 @@ import com.babel.employee.entity.enums.Gender;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import org.springframework.validation.annotation.Validated;
 
+import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Past;
 import javax.validation.constraints.Pattern;
 import javax.validation.constraints.Size;
@@ -49,6 +50,9 @@ public record EmployeeUpdateRequest(
         @Size(max = JOB_TITLE_MAX_LENGTH, message = JOB_TITLE_TOO_LONG)
         String jobTitle,
 
-        Boolean active
+        Boolean active,
+
+        @NotNull
+        Long version
 ) {
 }

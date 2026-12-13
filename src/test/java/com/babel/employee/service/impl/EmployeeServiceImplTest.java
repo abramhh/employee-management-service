@@ -6,6 +6,7 @@ import com.babel.employee.dto.response.EmployeeResponse;
 import com.babel.employee.entity.Employee;
 import com.babel.employee.entity.enums.Gender;
 import com.babel.employee.exception.EmployeeNotFoundException;
+import com.babel.employee.exception.EmployeeVersionConflictException;
 import com.babel.employee.mapper.EmployeeMapper;
 import com.babel.employee.repository.EmployeeRepository;
 import org.junit.jupiter.api.DisplayName;
@@ -17,6 +18,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -37,6 +39,7 @@ import static org.mockito.Mockito.when;
 class EmployeeServiceImplTest {
 
     private static final Long EMPLOYEE_ID = 1L;
+    private static final Long EMPLOYEE_VERSION = 0L;
 
     @Mock
     private EmployeeRepository employeeRepository;
@@ -150,6 +153,36 @@ class EmployeeServiceImplTest {
             verify(employeeMapper, never()).updateEmployee(any(), any());
             verify(employeeRepository, never()).saveAndFlush(any());
         }
+
+        @Test
+        @DisplayName("should throw EmployeeVersionConflictException and not save when the version is stale")
+        void shouldThrowWhenVersionIsStale() {
+            Employee employee = buildEmployee();
+            employee.setVersion(EMPLOYEE_VERSION + 1);
+            EmployeeUpdateRequest staleRequest = buildUpdateRequest();
+            when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee));
+
+            assertThatThrownBy(() -> employeeService.update(EMPLOYEE_ID, staleRequest))
+                    .isInstanceOf(EmployeeVersionConflictException.class)
+                    .hasMessageContaining("sent version " + EMPLOYEE_VERSION)
+                    .hasMessageContaining("current version " + (EMPLOYEE_VERSION + 1));
+            verify(employeeMapper, never()).updateEmployee(any(), any());
+            verify(employeeRepository, never()).saveAndFlush(any());
+        }
+
+        @Test
+        @DisplayName("should propagate the optimistic locking failure when a concurrent update wins the race")
+        void shouldPropagateOptimisticLockingFailure() {
+            Employee employee = buildEmployee();
+            EmployeeUpdateRequest request = buildUpdateRequest();
+            when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee));
+            when(employeeRepository.saveAndFlush(employee))
+                    .thenThrow(new ObjectOptimisticLockingFailureException(Employee.class, EMPLOYEE_ID));
+
+            assertThatThrownBy(() -> employeeService.update(EMPLOYEE_ID, request))
+                    .isInstanceOf(ObjectOptimisticLockingFailureException.class);
+            verify(employeeMapper, never()).toEmployeeResponse(any());
+        }
     }
 
     @Nested
@@ -221,6 +254,7 @@ class EmployeeServiceImplTest {
         employee.setBirthDate(LocalDate.of(1990, 5, 20));
         employee.setJobTitle("Backend Developer");
         employee.setActive(true);
+        employee.setVersion(EMPLOYEE_VERSION);
         return employee;
     }
 
@@ -230,11 +264,12 @@ class EmployeeServiceImplTest {
     }
 
     private static EmployeeUpdateRequest buildUpdateRequest() {
-        return new EmployeeUpdateRequest(null, null, null, null, null, null, "Tech Lead", null);
+        return new EmployeeUpdateRequest(null, null, null, null, null, null, "Tech Lead", null, EMPLOYEE_VERSION);
     }
 
     private static EmployeeResponse buildResponse() {
         return new EmployeeResponse(EMPLOYEE_ID, "John", null, "Doe", null, 36, Gender.MALE,
-                LocalDate.of(1990, 5, 20), "Backend Developer", LocalDateTime.of(2026, 1, 1, 10, 0), true);
+                LocalDate.of(1990, 5, 20), "Backend Developer", LocalDateTime.of(2026, 1, 1, 10, 0), true,
+                EMPLOYEE_VERSION);
     }
 }

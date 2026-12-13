@@ -145,6 +145,19 @@ class EmployeeRepositoryTest {
     }
 
     @Test
+    @DisplayName("update should change version")
+    void updateShouldChangeVersion() {
+        Employee employee = entityManager.persistFlushFind(buildEmployee("John", "Doe"));
+        assertThat(employee.getVersion()).isEqualTo(0L);
+        employee.setJobTitle("Architect");
+        entityManager.flush();
+        entityManager.clear();
+        Employee updatedEmployee = employeeRepository.findById(employee.getId()).get();
+
+        assertThat(updatedEmployee.getVersion()).isEqualTo(1L);
+    }
+
+    @Test
     @DisplayName("deleteById should remove the employee")
     void deleteByIdShouldRemoveEmployee() {
         Long id = entityManager.persistAndGetId(buildEmployee("John", "Doe"), Long.class);
