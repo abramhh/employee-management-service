@@ -19,4 +19,5 @@ spring:
 
 logging:
   level:
+    com.babel.employee: INFO
     org.hibernate.SQL: INFO
