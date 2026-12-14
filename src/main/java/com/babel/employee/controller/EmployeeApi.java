@@ -42,9 +42,6 @@ import static com.babel.employee.constants.ValidationConstants.TOO_MANY_EMPLOYEE
 /**
  * HTTP contract of the Employee API: routes, parameters, validation and OpenAPI documentation.
  *
- * <p>Validation constraints live here and not in the controller: Bean Validation does not allow an
- * implementing method to add parameter constraints that the interface method does not declare.
- * The 500 response is added to every operation globally in {@code OpenApiConfig}.
  */
 @Tag(name = EMPLOYEES_TAG, description = EMPLOYEES_TAG_DESCRIPTION)
 public interface EmployeeApi {

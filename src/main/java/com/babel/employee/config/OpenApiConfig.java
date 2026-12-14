@@ -18,9 +18,7 @@ import static com.babel.employee.constants.OpenApiConstants.API_VERSION;
 import static com.babel.employee.constants.OpenApiConstants.CONTACT_NAME;
 import static com.babel.employee.constants.OpenApiConstants.CONTACT_URL;
 
-/**
- * General information of the OpenAPI document served at {@code /v3/api-docs} and {@code /swagger-ui.html}.
- */
+
 @Configuration
 public class OpenApiConfig {
 
@@ -40,9 +38,7 @@ public class OpenApiConfig {
                                 .url(CONTACT_URL)));
     }
 
-    /**
-     * Documents the generic 500 response on every operation instead of repeating it in each endpoint.
-     */
+
     @Bean
     public OpenApiCustomiser internalServerErrorResponseCustomiser() {
         ApiResponse internalServerError = new ApiResponse()

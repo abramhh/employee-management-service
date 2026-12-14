@@ -8,7 +8,6 @@ public final class ValidationConstants {
     public static final int NAME_MAX_LENGTH = PersistenceConstants.NAME_MAX_LENGTH;
     public static final int JOB_TITLE_MAX_LENGTH = PersistenceConstants.JOB_TITLE_MAX_LENGTH;
 
-    /** Rejects blank strings while still allowing null (used for optional fields on partial updates). */
     public static final String NOT_BLANK_IF_PRESENT_REGEX = ".*\\S.*";
 
     public static final String FIRST_NAME_REQUIRED = "First name is required";

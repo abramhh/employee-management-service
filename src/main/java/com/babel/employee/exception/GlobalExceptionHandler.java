@@ -45,19 +45,12 @@ import static com.babel.employee.constants.ErrorMessages.VALIDATION_FAILED;
 /**
  * Translates exceptions into HTTP responses with a uniform {@link ErrorResponse} body.
  *
- * <p>Extends {@link ResponseEntityExceptionHandler} so Spring MVC exceptions (405, 415, etc.) are already
- * handled; the overrides below customize the ones the API cares about. Messages returned to the client
- * never include stack traces, SQL or class names.
  */
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Comparator<FieldErrorDetail> BY_FIELD = Comparator.comparing(FieldErrorDetail::field);
-
-    // ---------------------------------------------------------------------
-    // 400 Bad Request - Spring MVC exceptions (overrides of the base class)
-    // ---------------------------------------------------------------------
 
     /**
      * {@code @Valid} on a single {@code @RequestBody} object failed (e.g. PUT with a blank first name).
@@ -131,10 +124,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, message, path);
     }
 
-    // ---------------------------------------------------------------------
-    // 400 Bad Request - method validation (@Validated on the controller)
-    // ---------------------------------------------------------------------
-
     /**
      * Constraints on method parameters failed: list size, {@code List<@Valid EmployeeRequest>} elements,
      * blank search name, non-positive id.
@@ -152,9 +141,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, VALIDATION_FAILED, path, fieldErrors);
     }
 
-    // ---------------------------------------------------------------------
-    // 404 Not Found
-    // ---------------------------------------------------------------------
 
     @ExceptionHandler(EmployeeNotFoundException.class)
     public ResponseEntity<Object> handleEmployeeNotFound(EmployeeNotFoundException ex,
@@ -162,10 +148,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.warn("Not found on {}: {}", request.getRequestURI(), ex.getMessage());
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request.getRequestURI());
     }
-
-    // ---------------------------------------------------------------------
-    // 409 Conflict
-    // ---------------------------------------------------------------------
 
     /**
      * The client sent a stale version (checked explicitly in the service).
@@ -198,10 +180,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return buildResponse(HttpStatus.CONFLICT, DATA_INTEGRITY_VIOLATION, request.getRequestURI());
     }
 
-    // ---------------------------------------------------------------------
-    // 500 Internal Server Error
-    // ---------------------------------------------------------------------
-
     /**
      * Fallback for anything not handled above. The stack trace goes to the log, never to the client.
      */
@@ -210,10 +188,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.error("Unexpected error on {}", request.getRequestURI(), ex);
         return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, UNEXPECTED_ERROR, request.getRequestURI());
     }
-
-    // ---------------------------------------------------------------------
-    // Helpers
-    // ---------------------------------------------------------------------
 
     private static String getPath(WebRequest request) {
         return ((ServletWebRequest) request).getRequest().getRequestURI();

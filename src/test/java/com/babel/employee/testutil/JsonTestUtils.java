@@ -13,10 +13,6 @@ import java.nio.charset.StandardCharsets;
 /**
  * Loads JSON fixtures from {@code src/test/resources}.
  *
- * <p>Use the {@code ObjectMapper} injected by Spring so the same configuration as the application
- * (java.time support, date formats) is applied. Invalid fixtures (wrong date format, unknown enum value,
- * malformed JSON) cannot be mapped to objects: load them with {@link #readString(String)} and send
- * them as the raw request body.
  */
 public final class JsonTestUtils {
 

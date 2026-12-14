@@ -64,7 +64,6 @@ public class EmployeeServiceImpl implements EmployeeService {
         }
         employeeMapper.updateEmployee(request, employee);
 
-        // Flush now so @PreUpdate runs (age recalculation) before the response is built.
         Employee updated = employeeRepository.saveAndFlush(employee);
         log.info("Updated employee with id {}", id);
 
@@ -81,7 +80,6 @@ public class EmployeeServiceImpl implements EmployeeService {
             employeeRepository.deleteById(id);
         } catch (EmptyResultDataAccessException ex) {
             log.error("There was an error deleting employee");
-            // Deleted concurrently between the existence check and the delete.
             throw new EmployeeNotFoundException(id);
         }
         log.info("Deleted employee with id {}", id);
