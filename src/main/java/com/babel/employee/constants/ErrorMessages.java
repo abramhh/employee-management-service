@@ -17,6 +17,9 @@ public final class ErrorMessages {
     public static final String INVALID_FIELD_VALUE = "Invalid value";
     public static final String INVALID_DATE_FORMAT = "Must match the format " + ValidationConstants.DATE_PATTERN;
     public static final String INVALID_ENUM_VALUE = "Allowed values: %s";
+    public static final String UNAUTHORIZED_REQUEST = "The request user is not authenticated";
+    public static final String FORBIDDEN_REQUEST = "The user has no access to this operation";
+
 
     private ErrorMessages() {
         throw new UnsupportedOperationException("Constants class cannot be instantiated");

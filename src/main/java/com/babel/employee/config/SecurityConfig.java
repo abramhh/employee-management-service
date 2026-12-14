@@ -1,10 +1,10 @@
 package com.babel.employee.config;
 
+import lombok.AllArgsConstructor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -24,10 +24,14 @@ import static com.babel.employee.constants.SecurityConstants.ROLE_ADMIN;
 import static com.babel.employee.constants.SecurityConstants.ROLE_USER;
 import static com.babel.employee.constants.SecurityConstants.SWAGGER_PATHS;
 
+@AllArgsConstructor
 @Configuration
 @EnableWebSecurity
 @EnableConfigurationProperties(SecurityProperties.class)
 public class SecurityConfig {
+
+    private RestAccessDeniedHandler restAccessDeniedHandler;
+    private RestAuthenticationEntryPoint restAuthenticationEntryPoint;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -42,7 +46,10 @@ public class SecurityConfig {
                         .antMatchers(HttpMethod.GET, EMPLOYEES_PATH, EMPLOYEES_PATH + "/**").hasAnyRole(ROLE_USER, ROLE_ADMIN)
                         .antMatchers(EMPLOYEES_PATH, EMPLOYEES_PATH + "/**").hasRole(ROLE_ADMIN)
                         .anyRequest().denyAll())
-                .httpBasic(Customizer.withDefaults());
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(restAuthenticationEntryPoint)
+                        .accessDeniedHandler(restAccessDeniedHandler))
+                .httpBasic(basic -> basic.authenticationEntryPoint(restAuthenticationEntryPoint));
         return http.build();
     }
 
