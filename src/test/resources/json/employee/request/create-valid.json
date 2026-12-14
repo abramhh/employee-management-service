@@ -1,0 +1,19 @@
+[
+  {
+    "firstName": "John",
+    "middleName": "Michael",
+    "paternalLastName": "Doe",
+    "maternalLastName": "Smith",
+    "gender": "MALE",
+    "birthDate": "20-05-1990",
+    "jobTitle": "Backend Developer",
+    "active": true
+  },
+  {
+    "firstName": "Jane",
+    "paternalLastName": "Roe",
+    "gender": "FEMALE",
+    "birthDate": "15-08-1992",
+    "jobTitle": "QA Engineer"
+  }
+]
