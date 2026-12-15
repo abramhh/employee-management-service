@@ -1,8 +1,10 @@
 # Employee Management Service
 
+[![CI](https://github.com/abramhh/employee-management-service/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/abramhh/employee-management-service/actions/workflows/ci.yml)
+
 REST microservice to create, query, update, search and delete employees, built with Java 17 and Spring Boot 2.7.
 
-It includes request validation, a uniform error contract, optimistic locking for concurrent updates, versioned database migrations, HTTP Basic security with roles, request logging with correlation ids, and OpenAPI documentation.
+It includes request validation, a uniform error contract, optimistic locking for concurrent updates, versioned database migrations, HTTP Basic security with roles, request logging with correlation ids, metrics in Prometheus format, and OpenAPI documentation. It ships as a Docker image and every change is verified by a CI pipeline with tests and a vulnerability scan.
 
 ## Contents
 
@@ -10,12 +12,15 @@ It includes request validation, a uniform error contract, optimistic locking for
 - [Prerequisites](#prerequisites)
 - [Quick start (H2, no dependencies)](#quick-start-h2-no-dependencies)
 - [Running with MySQL](#running-with-mysql)
+- [Running with Docker](#running-with-docker)
 - [Configuration](#configuration)
 - [Security](#security)
 - [API](#api)
 - [Error responses](#error-responses)
 - [Testing](#testing)
 - [Logging](#logging)
+- [Observability](#observability)
+- [CI/CD](#cicd)
 - [Project structure](#project-structure)
 - [Design decisions](#design-decisions)
 - [Branching strategy](#branching-strategy)
@@ -31,13 +36,15 @@ It includes request validation, a uniform error contract, optimistic locking for
 | Mapping | MapStruct |
 | Documentation | springdoc-openapi (Swagger UI) |
 | Testing | JUnit 5, Mockito, AssertJ, Spring Boot Test, Spring Security Test |
+| Observability | Spring Boot Actuator, Micrometer (Prometheus format) |
 | Build | Maven (wrapper included) |
-| Containers | Docker Compose (MySQL) |
+| Containers | Docker (multi-stage image), Docker Compose |
+| CI | GitHub Actions, Trivy |
 
 ## Prerequisites
 
 - **JDK 17.** The build does not work with newer JDKs (Spring Boot 2.7 and Lombok do not support them). Check with `./mvnw -v`.
-- **Docker**, only to run with MySQL.
+- **Docker**, only to run with MySQL or as a container.
 
 Maven does not need to be installed: use the wrapper (`./mvnw`, or `mvnw.cmd` on Windows).
 
@@ -60,6 +67,7 @@ set -a; source .env; set +a   # export the variables to the current shell
 | Swagger UI | http://localhost:8080/swagger-ui.html |
 | OpenAPI document | http://localhost:8080/v3/api-docs |
 | Health check | http://localhost:8080/actuator/health |
+| Build info | http://localhost:8080/actuator/info |
 | H2 console | http://localhost:8080/h2-console (JDBC URL `jdbc:h2:mem:employeedb`, user `sa`, empty password) |
 
 Data is lost when the application stops.
@@ -70,8 +78,8 @@ Data is lost when the application stops.
 # 1. Variables (only the first time)
 cp .env.example .env          # set your own passwords
 
-# 2. Start MySQL and wait until it is healthy
-docker compose up -d
+# 2. Start only MySQL and wait until it is healthy
+docker compose up -d mysql
 docker compose ps
 
 # 3. Run the application with the "mysql" profile
@@ -82,6 +90,34 @@ set -a; source .env; set +a
 Flyway creates the schema on startup (`src/main/resources/db/migration`). To start over with an empty database: `docker compose down -v`.
 
 > MySQL only reads the credentials when its volume is created. If you change them in `.env`, run `docker compose down -v` before starting it again.
+
+## Running with Docker
+
+Runs the application and MySQL as containers, without a local JDK.
+
+```bash
+cp .env.example .env          # only the first time; set your own passwords
+docker compose up -d --build
+docker compose ps             # wait until both containers are (healthy)
+```
+
+The API is available at http://localhost:8080 with the `mysql` profile. Useful commands:
+
+| Command | What it does |
+|---|---|
+| `docker compose logs -f app` | Follow the application logs |
+| `docker compose stop` / `start` | Pause and resume the containers |
+| `docker compose down` | Remove the containers (data is kept in the volume) |
+| `docker compose down -v` | Remove the containers and the database data |
+
+**Image design** (`Dockerfile`):
+
+- **Multi-stage build**: the first stage compiles with the JDK and Maven; the final image only contains the JRE and the application, with no compiler, sources or build tools.
+- **Layered jar**: dependencies, Spring Boot loader and application code are copied in separate layers, so a code change only rebuilds the small application layer.
+- **Non-root user**: the process runs as the `app` user.
+- **Container-aware memory**: the heap is limited to 75% of the container memory (`MaxRAMPercentage`).
+- **Health check** against `/actuator/health`, which Docker Compose uses to report the container as healthy.
+- **Graceful shutdown**: Java runs as the main process (exec form), so it receives `SIGTERM` on `docker stop`.
 
 ## Configuration
 
@@ -118,7 +154,8 @@ The API uses **HTTP Basic** authentication with two in-memory users, whose passw
 | `GET /api/v1/employees/**` | ✅ | ✅ | 401 |
 | `POST`, `PUT`, `DELETE /api/v1/employees/**` | 403 | ✅ | 401 |
 | Swagger UI, `/v3/api-docs` | ✅ | ✅ | ✅ |
-| `GET /actuator/health` | ✅ | ✅ | ✅ |
+| `GET /actuator/health/**`, `GET /actuator/info` | ✅ | ✅ | ✅ |
+| `GET /actuator/metrics/**`, `GET /actuator/prometheus` | ✅ | ✅ | 401 |
 | Any other path | 403 | 403 | 401 |
 
 - The API is stateless (no HTTP session), so CSRF protection is disabled: credentials travel in the `Authorization` header of every request and are never sent automatically by a browser cookie.
@@ -210,7 +247,7 @@ Every error returns the same body:
 |---|---|---|
 | `EmployeeControllerTest` | `@WebMvcTest` | HTTP contract: status codes, JSON (compared against fixtures), validation and error responses |
 | `EmployeeRepositoryTest` | `@DataJpaTest` | Mapping, Flyway schema, search, constraints, version increment |
-| `EmployeeServiceImplTest` | Mockito | Business flow, not-found and version-conflict handling |
+| `EmployeeServiceImplTest` | Mockito | Business flow, not-found and version-conflict handling, business metrics |
 | `RequestLoggingFilterTest` | Unit | Correlation id, header masking, MDC cleanup |
 | `AgeCalculatorTest` | Unit | Age boundaries, leap years |
 
@@ -226,6 +263,50 @@ Configured in `application.yaml`:
 - Every request gets a **correlation id**, taken from the `X-Correlation-Id` header when it is valid or generated otherwise. It appears in every log line of the request and is returned in the response header.
 - Requests are logged with their headers; `Authorization`, cookies and API keys are masked.
 - Responses are logged with their status and duration.
+
+## Observability
+
+Exposed through Spring Boot Actuator. Only the endpoints below are published; the rest (such as `env` or `heapdump`) stay disabled because they would reveal sensitive information.
+
+| Endpoint | Access | Content |
+|---|---|---|
+| `/actuator/health` | Public | `UP`/`DOWN`. Admin users also see the details of each component (database, disk) |
+| `/actuator/health/liveness`, `/actuator/health/readiness` | Public | Probes for an orchestrator such as Kubernetes |
+| `/actuator/info` | Public | Application version and build time, Java version |
+| `/actuator/metrics` | `USER`, `ADMIN` | Metrics in JSON |
+| `/actuator/prometheus` | `USER`, `ADMIN` | Metrics in Prometheus format, ready to be scraped |
+
+Metrics are not public because they reveal traffic, endpoints and resource usage. A monitoring system should scrape them with the read-only user.
+
+**Available metrics**
+
+- **HTTP**: requests, errors and latency per endpoint (`http_server_requests_seconds`). Paths are recorded as templates (`/api/v1/employees/{id}`) to keep the number of series bounded.
+- **Latency percentiles**: p95 and p99 are calculated by the application over a sliding window, and a histogram is also published so a Prometheus server can calculate them across several instances.
+- **JVM and infrastructure**: memory, garbage collection, threads, CPU and the database connection pool.
+- **Business**: `employees_created_total` and `employees_deleted_total`.
+- Every metric has the tag `application=employee-management-service`.
+
+```bash
+# p95/p99 per endpoint (values in seconds)
+curl -s -u "$APP_USER_USERNAME:$APP_USER_PASSWORD" http://localhost:8080/actuator/prometheus | grep 'quantile='
+
+# Business metrics
+curl -s -u "$APP_USER_USERNAME:$APP_USER_PASSWORD" http://localhost:8080/actuator/prometheus | grep '^employees_'
+```
+
+Logs complete the picture: every log line carries the request correlation id (see [Logging](#logging)).
+
+## CI/CD
+
+The GitHub Actions pipeline (`.github/workflows/ci.yml`) runs on every pull request and every push to `develop` and `main`:
+
+| Step | What it checks |
+|---|---|
+| Build and run tests | Compiles and runs the whole test suite (`./mvnw -B verify`) on a clean machine with JDK 17 |
+| Scan dependencies | Trivy looks for known vulnerabilities (CRITICAL and HIGH) in the dependencies |
+| Build Docker image | The `Dockerfile` builds correctly |
+
+The pipeline only has read access to the repository (least privilege). The vulnerability scan reports findings without failing the build: Spring Boot 2.7, required by this exercise, is out of support and has known vulnerabilities that will not be fixed upstream.
 
 ## Project structure
 
@@ -256,4 +337,4 @@ com.babel.employee
 
 ## Branching strategy
 
-Git Flow: `main` holds releases, `develop` integrates features, and each change is developed in a `feature/*` branch merged through a pull request.
+Git Flow: `main` holds releases, `develop` integrates features, and each change is developed in a `feature/*` branch merged through a pull request once the pipeline passes. Releases are prepared in `release/*` branches, merged into `main` and tagged (`v1.0.0`).
