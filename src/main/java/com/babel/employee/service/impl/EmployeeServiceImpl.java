@@ -29,11 +29,14 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     @Override
     public List<EmployeeResponse> findAll() {
-        return employeeMapper.toEmployeeResponses(employeeRepository.findAll());
+        List<Employee> employees = employeeRepository.findAll();
+        log.debug("Found {} employee(s)", employees.size());
+        return employeeMapper.toEmployeeResponses(employees);
     }
 
     @Override
     public EmployeeResponse findById(Long id) {
+        log.debug("Looking up employee with id {}", id);
         return employeeRepository.findById(id)
                 .map(employeeMapper::toEmployeeResponse)
                 .orElseThrow(() -> new EmployeeNotFoundException(id));
@@ -42,6 +45,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Override
     @Transactional
     public List<EmployeeResponse> createAll(List<EmployeeRequest> requests) {
+        log.debug("Creating {} employee(s)", requests.size());
         List<Employee> employees = requests.stream()
                 .map(employeeMapper::toEmployee)
                 .collect(Collectors.toList());
@@ -60,6 +64,8 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .orElseThrow(() -> new EmployeeNotFoundException(id));
 
         if (!employee.getVersion().equals(request.version())) {
+            log.debug("Version conflict on employee {}: sent version {}, current version {}",
+                    id, request.version(), employee.getVersion());
             throw new EmployeeVersionConflictException(employee.getId(), request.version(), employee.getVersion());
         }
         employeeMapper.updateEmployee(request, employee);
@@ -79,7 +85,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         try {
             employeeRepository.deleteById(id);
         } catch (EmptyResultDataAccessException ex) {
-            log.error("There was an error deleting employee");
+            log.debug("Employee with id {} was deleted concurrently by another request", id);
             throw new EmployeeNotFoundException(id);
         }
         log.info("Deleted employee with id {}", id);
@@ -87,7 +93,9 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     @Override
     public List<EmployeeResponse> searchByName(String name) {
-        return employeeMapper.toEmployeeResponses(
-                employeeRepository.findByFirstNameContainingIgnoreCase(name.trim()));
+        String searchTerm = name.trim();
+        List<Employee> employees = employeeRepository.findByFirstNameContainingIgnoreCase(searchTerm);
+        log.debug("Search by first name '{}' matched {} employee(s)", searchTerm, employees.size());
+        return employeeMapper.toEmployeeResponses(employees);
     }
 }
