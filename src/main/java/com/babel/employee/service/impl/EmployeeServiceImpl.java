@@ -9,6 +9,8 @@ import com.babel.employee.exception.EmployeeVersionConflictException;
 import com.babel.employee.mapper.EmployeeMapper;
 import com.babel.employee.repository.EmployeeRepository;
 import com.babel.employee.service.EmployeeService;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -18,14 +20,32 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static com.babel.employee.constants.MetricConstants.EMPLOYEES_CREATED;
+import static com.babel.employee.constants.MetricConstants.EMPLOYEES_DELETED;
+
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class EmployeeServiceImpl implements EmployeeService {
 
     private final EmployeeRepository employeeRepository;
     private final EmployeeMapper employeeMapper;
+
+    private final Counter employeesCreatedCounter;
+    private final Counter employeesDeletedCounter;
+
+    public EmployeeServiceImpl(EmployeeRepository employeeRepository,
+                               EmployeeMapper employeeMapper,
+                               MeterRegistry meterRegistry) {
+        this.employeeRepository = employeeRepository;
+        this.employeeMapper = employeeMapper;
+        this.employeesCreatedCounter = Counter.builder(EMPLOYEES_CREATED)
+                .description("Total number of employees created")
+                .register(meterRegistry);
+        this.employeesDeletedCounter = Counter.builder(EMPLOYEES_DELETED)
+                .description("Total number of employees deleted")
+                .register(meterRegistry);
+    }
 
     @Override
     public List<EmployeeResponse> findAll() {
@@ -51,6 +71,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .collect(Collectors.toList());
 
         List<Employee> saved = employeeRepository.saveAll(employees);
+        employeesCreatedCounter.increment(saved.size());
         log.info("Created {} employee(s) with ids {}", saved.size(),
                 saved.stream().map(Employee::getId).collect(Collectors.toList()));
 
@@ -84,6 +105,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         }
         try {
             employeeRepository.deleteById(id);
+            employeesDeletedCounter.increment();
         } catch (EmptyResultDataAccessException ex) {
             log.debug("Employee with id {} was deleted concurrently by another request", id);
             throw new EmployeeNotFoundException(id);
