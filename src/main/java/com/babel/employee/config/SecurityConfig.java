@@ -19,11 +19,7 @@ import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 import static com.babel.employee.constants.ApiConstants.EMPLOYEES_PATH;
-import static com.babel.employee.constants.SecurityConstants.H2_CONSOLE_PATH;
-import static com.babel.employee.constants.SecurityConstants.HEALTH_PATH;
-import static com.babel.employee.constants.SecurityConstants.ROLE_ADMIN;
-import static com.babel.employee.constants.SecurityConstants.ROLE_USER;
-import static com.babel.employee.constants.SecurityConstants.SWAGGER_PATHS;
+import static com.babel.employee.constants.SecurityConstants.*;
 
 @Slf4j
 @AllArgsConstructor
@@ -43,8 +39,9 @@ public class SecurityConfig {
                 .headers(headers -> headers.frameOptions().sameOrigin())
                 .authorizeHttpRequests(auth -> auth
                         .antMatchers(SWAGGER_PATHS).permitAll()
-                        .antMatchers(HttpMethod.GET, HEALTH_PATH).permitAll()
-                        .antMatchers(H2_CONSOLE_PATH).permitAll()
+                        .antMatchers(HttpMethod.GET, HEALTH_PATHS).permitAll()
+                        .antMatchers(HttpMethod.GET, INFO_PATH).permitAll()
+                        .antMatchers(HttpMethod.GET, METRICS_PATHS).hasAnyRole(ROLE_USER, ROLE_ADMIN)                        .antMatchers(H2_CONSOLE_PATH).permitAll()
                         .antMatchers(HttpMethod.GET, EMPLOYEES_PATH, EMPLOYEES_PATH + "/**").hasAnyRole(ROLE_USER, ROLE_ADMIN)
                         .antMatchers(EMPLOYEES_PATH, EMPLOYEES_PATH + "/**").hasRole(ROLE_ADMIN)
                         .anyRequest().denyAll())

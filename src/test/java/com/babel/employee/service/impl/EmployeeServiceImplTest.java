@@ -9,6 +9,8 @@ import com.babel.employee.exception.EmployeeNotFoundException;
 import com.babel.employee.exception.EmployeeVersionConflictException;
 import com.babel.employee.mapper.EmployeeMapper;
 import com.babel.employee.repository.EmployeeRepository;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -47,8 +49,16 @@ class EmployeeServiceImplTest {
     @Mock
     private EmployeeMapper employeeMapper;
 
-    @InjectMocks
+
+    private SimpleMeterRegistry meterRegistry;
+
     private EmployeeServiceImpl employeeService;
+
+    @BeforeEach
+    void setUp() {
+        meterRegistry = new SimpleMeterRegistry();
+        employeeService = new EmployeeServiceImpl(employeeRepository, employeeMapper, meterRegistry);
+    }
 
     @Nested
     @DisplayName("findAll")
