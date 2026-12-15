@@ -1,6 +1,7 @@
 package com.babel.employee.config;
 
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,6 +25,7 @@ import static com.babel.employee.constants.SecurityConstants.ROLE_ADMIN;
 import static com.babel.employee.constants.SecurityConstants.ROLE_USER;
 import static com.babel.employee.constants.SecurityConstants.SWAGGER_PATHS;
 
+@Slf4j
 @AllArgsConstructor
 @Configuration
 @EnableWebSecurity
@@ -72,6 +74,8 @@ public class SecurityConfig {
                 .roles(ROLE_ADMIN)
                 .build();
 
+        log.info("Loaded in-memory users: '{}' (role {}), '{}' (role {})",
+                user.getUsername(), ROLE_USER, admin.getUsername(), ROLE_ADMIN);
         return new InMemoryUserDetailsManager(user, admin);
     }
 }
