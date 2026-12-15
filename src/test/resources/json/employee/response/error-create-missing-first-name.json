@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "error": "Bad Request",
+  "message": "Validation failed",
+  "path": "/api/v1/employees",
+  "fieldErrors": [
+    {
+      "field": "employees[0].firstName",
+      "message": "First name is required"
+    }
+  ]
+}

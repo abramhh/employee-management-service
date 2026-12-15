@@ -1,0 +1,30 @@
+[
+  {
+    "id": 1,
+    "firstName": "John",
+    "middleName": "Michael",
+    "paternalLastName": "Doe",
+    "maternalLastName": "Smith",
+    "age": 36,
+    "gender": "MALE",
+    "birthDate": "20-05-1990",
+    "jobTitle": "Backend Developer",
+    "registrationDate": "01-01-2026 10:00:00",
+    "active": true,
+    "version": 0
+  },
+  {
+    "id": 2,
+    "firstName": "Jane",
+    "middleName": null,
+    "paternalLastName": "Roe",
+    "maternalLastName": null,
+    "age": 34,
+    "gender": "FEMALE",
+    "birthDate": "15-08-1992",
+    "jobTitle": "QA Engineer",
+    "registrationDate": "01-01-2026 10:05:00",
+    "active": true,
+    "version": 0
+  }
+]

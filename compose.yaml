@@ -1,10 +1,53 @@
+# Local MySQL for the "mysql" Spring profile.
+#
+# Setup (first time):
+#   cp .env.example .env     # then set your own passwords
+#   docker compose up -d
+#
+# DB_NAME and DB_USER have non-secret defaults that match application-mysql.yaml.
+# Passwords have no default on purpose: compose stops with a clear message if they are missing,
+# so no credential is ever committed to the repository.
 services:
   mysql:
-    image: 'mysql:latest'
+    image: mysql:8.0
+    container_name: employee-mysql
+    restart: unless-stopped
     environment:
-      - 'MYSQL_DATABASE=mydatabase'
-      - 'MYSQL_PASSWORD=secret'
-      - 'MYSQL_ROOT_PASSWORD=verysecret'
-      - 'MYSQL_USER=myuser'
+      MYSQL_DATABASE: ${DB_NAME:-employeedb}
+      MYSQL_USER: ${DB_USER:-employee_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set - copy .env.example to .env and set it}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD is not set - copy .env.example to .env and set it}
     ports:
-      - '3306'
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    image: employee-management-service:local
+    container_name: employee-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-employeedb}
+      DB_USER: ${DB_USER:-employee_user}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set - copy .env.example to .env and set it}
+      APP_USER_USERNAME: ${APP_USER_USERNAME:-user}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD:?APP_USER_PASSWORD is not set - copy .env.example to .env and set it}
+      APP_ADMIN_USERNAME: ${APP_ADMIN_USERNAME:-admin}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:?APP_ADMIN_PASSWORD is not set - copy .env.example to .env and set it}
+    ports:
+      - "8080:8080"
+
+volumes:
+  mysql-data:

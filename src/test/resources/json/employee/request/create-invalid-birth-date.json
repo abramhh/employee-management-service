@@ -1,0 +1,9 @@
+[
+  {
+    "firstName": "John",
+    "paternalLastName": "Doe",
+    "gender": "MALE",
+    "birthDate": "1990-05-20",
+    "jobTitle": "Backend Developer"
+  }
+]
