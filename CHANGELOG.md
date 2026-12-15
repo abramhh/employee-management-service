@@ -5,7 +5,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-15
 
 First version of the Employee Management Service.
 
@@ -23,6 +23,7 @@ First version of the Employee Management Service.
 | [#9](https://github.com/abramhh/employee-management-service/pull/9) | `feature/ci-pipeline` | GitHub Actions pipeline with tests and vulnerability scan |
 | [#10](https://github.com/abramhh/employee-management-service/pull/10) | `feature/observability` | Actuator metrics, health probes and business metrics |
 | [#11](https://github.com/abramhh/employee-management-service/pull/11) | `feature/docs` | README sections for Docker, CI and observability |
+| [#12](https://github.com/abramhh/employee-management-service/pull/12) | `feature/changelog` | This changelog |
 
 ### Added
 
@@ -62,4 +63,4 @@ First version of the Employee Management Service.
 
 - Maven wrapper pinned to 3.9.11. ([#1](https://github.com/abramhh/employee-management-service/pull/1))
 
-[Unreleased]: https://github.com/abramhh/employee-management-service/compare/79331c5...develop
+[1.0.0]: https://github.com/abramhh/employee-management-service/releases/tag/v1.0.0
