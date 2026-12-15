@@ -30,13 +30,6 @@ import static com.babel.employee.constants.LoggingConstants.VALID_CORRELATION_ID
 /**
  * Logs every API request and response and assigns a correlation id to it.
  *
- * <ul>
- *   <li>Reuses the client's {@code X-Correlation-Id} when it is valid, otherwise generates a UUID.</li>
- *   <li>Puts the id in the MDC so every log line of the request includes it, and returns it in the response.</li>
- *   <li>Logs the request headers, masking sensitive ones (Authorization, cookies, API keys).</li>
- *   <li>Logs the response status and duration, and always clears the MDC (threads are reused).</li>
- * </ul>
- * Runs first in the chain so the id is also present in security and error-handling logs.
  */
 @Slf4j
 @Component
